@@ -46,6 +46,10 @@ env:
   STATUS_URL: "${{ secrets.GENURL }}/updategh"
 
 
+permissions:
+  contents: write
+  actions: read
+
 jobs:
   setup:
     uses: ./.github/workflows/fetch-encrypted-secrets.yml
@@ -803,6 +807,16 @@ jobs:
         continue-on-error: true
         run: |
           mv ./SignOutput/rustdesk.msi "./SignOutput/${{ env.filename }}.msi" || echo "rustdesk"
+
+      - name: publish files as GitHub release (fallback when rdgen server is unreachable)
+        if: ${{ env.rdgen == 'true' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ env.uuid }}" ./SignOutput/${{ env.filename }}.exe --repo "${{ github.repository }}" --title "${{ env.filename }} ${{ env.uuid }}" --notes "Custom client build" || true
+          gh release upload "build-${{ env.uuid }}" ./SignOutput/${{ env.filename }}.msi --repo "${{ github.repository }}" --clobber || true
 
       - name: send file to rdgen server
         if: ${{ env.rdgen == 'true' }}
